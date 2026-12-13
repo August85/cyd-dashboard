@@ -2,6 +2,7 @@
 #include "../Page.h"
 #include "../config.h"
 #include "../net.h"
+#include <WiFi.h>
 
 // Grid of buttons that call webhooks (config.h ACTIONS)
 class ActionsPage : public Page {
@@ -19,6 +20,11 @@ class ActionsPage : public Page {
 
 public:
   const char* title() override { return "Actions"; }
+  uint16_t color() override { return 0xF81F; }
+  void drawIcon(int cx, int cy, uint16_t c) override {
+    tft.fillTriangle(cx + 3, cy - 15, cx - 9, cy + 2, cx + 1, cy + 2, c);
+    tft.fillTriangle(cx - 1, cy - 2, cx + 9, cy - 2, cx - 3, cy + 15, c);
+  }
 
   bool update(bool visible) override {
     if (visible && millis() - lastFooter > 1000) { lastFooter = millis(); drawFooter(); }
@@ -65,6 +71,6 @@ private:
     tft.setTextColor(statusColor, C_BG);
     tft.drawString(status, 10, 200, 2);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawString("Light sensor: " + String(hw::ldrRaw()) + "   Backlight: " + String(hw::backlight()), 10, 220, 2);
+    tft.drawString("Light sensor: " + String(hw::ldrRaw()) + "   Backlight: " + String(hw::backlight()) + "   IP: " + WiFi.localIP().toString(), 10, 220, 2);
   }
 };

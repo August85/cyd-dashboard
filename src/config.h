@@ -1,6 +1,8 @@
 #pragma once
 // =====================================================================
 //  EDIT THIS FILE to personalise your dashboard.
+//  Most of these are only DEFAULTS: once running, change them from the
+//  web settings page at http://cyd.local (or the IP shown on the Settings tile).
 //  Wi-Fi is NOT set here: on first boot the board opens a hotspot
 //  called "CYD-Setup" - connect with your phone and pick your network.
 // =====================================================================
@@ -11,14 +13,14 @@
 //  Central Europe   "CET-1CEST,M3.5.0,M10.5.0/3"
 //  US Eastern       "EST5EDT,M3.2.0,M11.1.0"
 //  US Pacific       "PST8PDT,M3.2.0,M11.1.0"
-#define TIMEZONE      "IST-5:30"
-#define CLOCK_24H     true
+#define TIMEZONE      "PST8PDT,M3.2.0,M11.1.0"
+#define CLOCK_24H     false
 
 // ---- Weather (Open-Meteo, free, no API key). Find lat/lon on Google Maps.
-#define WEATHER_CITY  "New Delhi"
-#define WEATHER_LAT   28.61
-#define WEATHER_LON   77.21
-#define WEATHER_UNITS_F false              // true = Fahrenheit
+#define WEATHER_CITY  "San Francisco"
+#define WEATHER_LAT   37.77
+#define WEATHER_LON   -122.42
+#define WEATHER_UNITS_F true               // true = Fahrenheit
 #define WEATHER_REFRESH_MIN 15
 
 // ---- "Data" page: any JSON URL -> one line on screen.
@@ -54,5 +56,16 @@ static const ActionButton ACTIONS[] = {
 #define NIGHT_START_H   23
 #define NIGHT_END_H     7
 
-// ---- Automation: auto-rotate pages every N seconds (0 = off)
-#define AUTO_ROTATE_SEC 0
+// ---- Mac helper (mac-bridge/desk_bridge.py) that serves Mac stats, glucose and Whoop data
+#define BRIDGE_HOST     "Abhimanyus-Mac-mini.local:8765"
+
+// ---- Glucose range (mg/dL) for colours
+#define GLUCOSE_LOW     70
+#define GLUCOSE_HIGH    180
+
+// ---- Desk timer defaults (minutes)
+#define TIMER_FOCUS_MIN 25
+#define TIMER_BREAK_MIN 5
+
+#define FW_VERSION      "2.0.0"
+#define HOSTNAME        "cyd"           // -> http://cyd.local

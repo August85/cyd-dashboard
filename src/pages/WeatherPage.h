@@ -2,17 +2,27 @@
 #include "../Page.h"
 #include "../config.h"
 #include "../net.h"
+#include "../settings.h"
 
 class WeatherPage : public Page {
   bool have = false;
   unsigned long lastFetch = 0;
+  uint32_t settingsVer = 0;
   float temp, feels, wind; int hum, code;
   float tmax[3], tmin[3]; int dcode[3]; String dname[3];
 
 public:
   const char* title() override { return "Weather"; }
+  uint16_t color() override { return TFT_YELLOW; }
+  void drawIcon(int cx, int cy, uint16_t c) override {
+    tft.fillCircle(cx - 4, cy - 4, 8, c);
+    for (int a = 0; a < 360; a += 45) { float r = a * DEG_TO_RAD; tft.drawLine(cx - 4 + cos(r) * 11, cy - 4 + sin(r) * 11, cx - 4 + cos(r) * 14, cy - 4 + sin(r) * 14, c); }
+    tft.fillCircle(cx + 3, cy + 7, 7, C_FG); tft.fillCircle(cx + 11, cy + 9, 5, C_FG); tft.fillRect(cx + 3, cy + 9, 9, 6, C_FG);
+  }
+  String tileInfo() override { return have ? String((int)round(temp)) + (S.unitsF ? "F" : "C") : ""; }
 
   bool update(bool visible) override {
+    if (settingsVer != settings::version()) { settingsVer = settings::version(); lastFetch = 0; have = false; }
     unsigned long interval = (have ? WEATHER_REFRESH_MIN * 60000UL : 30000UL);
     if (lastFetch && millis() - lastFetch < interval) return false;
     lastFetch = millis();
@@ -25,7 +35,7 @@ public:
       tft.setTextColor(C_DIM, C_BG); tft.drawString("Loading weather...", 20, 110, 4);
       return;
     }
-    const char* unit = WEATHER_UNITS_F ? "F" : "C";
+    const char* unit = S.unitsF ? "F" : "C";
     // big temperature
     tft.setTextColor(C_FG, C_BG);
     int w = tft.drawString(String((int)round(temp)), 15, 40, 7);
@@ -35,13 +45,13 @@ public:
     tft.setTextColor(codeColor(code), C_BG);
     tft.drawString(codeText(code), 15, 100, 4);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawString(WEATHER_CITY, 15, 128, 2);
+    tft.drawString(S.city, 15, 128, 2);
     // details right
     tft.setTextDatum(TR_DATUM);
     tft.setTextColor(C_FG, C_BG);
     tft.drawString("Feels " + String((int)round(feels)) + unit, 310, 45, 4);
     tft.drawString("Hum " + String(hum) + "%", 310, 72, 4);
-    tft.drawString(String((int)round(wind)) + (WEATHER_UNITS_F ? " mph" : " km/h"), 310, 99, 2);
+    tft.drawString(String((int)round(wind)) + (S.unitsF ? " mph" : " km/h"), 310, 99, 2);
     // 3-day forecast
     tft.drawFastHLine(10, 150, 300, 0x2104);
     for (int i = 0; i < 3; i++) {
@@ -56,11 +66,11 @@ public:
 
 private:
   bool fetch() {
-    String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(WEATHER_LAT, 3) +
-      "&longitude=" + String(WEATHER_LON, 3) +
+    String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(S.lat, 3) +
+      "&longitude=" + String(S.lon, 3) +
       "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
       "&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3";
-    if (WEATHER_UNITS_F) url += "&temperature_unit=fahrenheit&wind_speed_unit=mph";
+    if (S.unitsF) url += "&temperature_unit=fahrenheit&wind_speed_unit=mph";
     JsonDocument doc;
     if (!net::getJson(url, doc)) return false;
     JsonObject c = doc["current"];

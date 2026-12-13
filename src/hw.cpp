@@ -24,6 +24,8 @@ static XPT2046_Touchscreen ts(XPT_CS, XPT_IRQ);
 #define LED_B 17
 #define LDR_PIN 34
 #define BL_CH 0
+#define SPK_PIN 26
+#define SPK_CH 2
 
 static uint8_t blLevel = 255;
 
@@ -45,6 +47,10 @@ void begin() {
 
   pinMode(LED_R, OUTPUT); pinMode(LED_G, OUTPUT); pinMode(LED_B, OUTPUT);
   led(0, 0, 0);
+
+  ledcSetup(SPK_CH, 2000, 8);
+  ledcAttachPin(SPK_PIN, SPK_CH);
+  ledcWrite(SPK_CH, 0);
 
   analogSetPinAttenuation(LDR_PIN, ADC_0db);
   pinMode(LDR_PIN, INPUT);
@@ -73,6 +79,22 @@ void led(uint8_t r, uint8_t g, uint8_t b) {
   digitalWrite(LED_R, r ? LOW : HIGH);
   digitalWrite(LED_G, g ? LOW : HIGH);
   digitalWrite(LED_B, b ? LOW : HIGH);
+}
+
+static int beepsLeft = 0, beepFreq = 2000, beepMs = 150;
+static bool beepOn = false;
+static unsigned long beepAt = 0;
+
+void beep(int count, int freq, int ms) {
+  beepsLeft = count; beepFreq = freq; beepMs = ms; beepOn = false; beepAt = 0;
+}
+
+void tick() {
+  if (!beepsLeft && !beepOn) return;
+  unsigned long now = millis();
+  if (now < beepAt) return;
+  if (beepOn) { ledcWriteTone(SPK_CH, 0); beepOn = false; beepAt = now + beepMs; }
+  else if (beepsLeft) { ledcWriteTone(SPK_CH, beepFreq); beepOn = true; beepsLeft--; beepAt = now + beepMs; }
 }
 
 } // namespace hw

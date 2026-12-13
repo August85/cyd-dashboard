@@ -12,6 +12,10 @@ class JsonPage : public Page {
 
 public:
   const char* title() override { return "Data"; }
+  uint16_t color() override { return 0x07FF; }
+  void drawIcon(int cx, int cy, uint16_t c) override {
+    tft.fillRect(cx - 13, cy + 2, 6, 12, c); tft.fillRect(cx - 3, cy - 6, 6, 20, c); tft.fillRect(cx + 7, cy - 13, 6, 27, c);
+  }
 
   bool update(bool visible) override {
     unsigned long interval = fetched ? JSON_REFRESH_MIN * 60000UL : 30000UL;

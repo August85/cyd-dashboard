@@ -1,54 +1,71 @@
 // CYD Info Dashboard - ESP32-2432S028R
-// Swipe left/right to change pages, tap for page actions.
+// Home screen of tiles; tap a tile to open it, tap "< Home" (top-left) to go back.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
 #include <time.h>
 #include "config.h"
+#include "settings.h"
 #include "hw.h"
+#include "web.h"
 #include "Page.h"
+#include "pages/HomePage.h"
+#include "pages/HealthPage.h"
+#include "pages/TimerPage.h"
+#include "pages/MacPage.h"
 #include "pages/ClockPage.h"
 #include "pages/WeatherPage.h"
 #include "pages/JsonPage.h"
 #include "pages/ActionsPage.h"
+#include "pages/SettingsPage.h"
 
-// ---- Pages (add your own here) ----
-static ClockPage   clockPage;
-static WeatherPage weatherPage;
-static JsonPage    jsonPage;
-static ActionsPage actionsPage;
-static Page* PAGES[] = { &clockPage, &weatherPage, &jsonPage, &actionsPage };
+// ---- Pages: each one gets a tile on the home screen, in this order (max 8 fit) ----
+static HealthPage   healthPage;
+static TimerPage    timerPage;
+static MacPage      macPage;
+static ClockPage    clockPage;
+static WeatherPage  weatherPage;
+static JsonPage     jsonPage;
+static ActionsPage  actionsPage;
+static SettingsPage settingsPage;
+static Page* PAGES[] = { &healthPage, &timerPage, &macPage, &clockPage, &weatherPage, &jsonPage, &actionsPage, &settingsPage };
 static const int NUM_PAGES = sizeof(PAGES) / sizeof(PAGES[0]);
+static HomePage homePage(PAGES, NUM_PAGES);
 
-static int current = 0;
+static Page* current = &homePage;
 static bool needRedraw = true;
 static unsigned long lastInteraction = 0;
 static bool screenOff = false;
 static unsigned long wokeAt = 0;
 
+namespace nav {
+  void open(Page* p) {
+    if (current != p) { current = p; needRedraw = true; }
+    wokeAt = millis();                              // wake the screen for alerts
+  }
+  void home() { open(&homePage); }
+  void redraw() { needRedraw = true; }
+  bool isOpen(Page* p) { return current == p; }
+}
+
 // ---------- header bar ----------
 static void drawHeader() {
   tft.fillRect(0, 0, 320, PAGE_Y - 2, 0x18E3);
   tft.setTextDatum(ML_DATUM);
-  tft.setTextColor(C_FG);
-  tft.drawString(PAGES[current]->title(), 8, 14, 2);
-  // page dots
-  int x0 = 160 - (NUM_PAGES - 1) * 7;
-  for (int i = 0; i < NUM_PAGES; i++)
-    (i == current ? tft.fillCircle(x0 + i * 14, 14, 4, C_ACCENT) : tft.drawCircle(x0 + i * 14, 14, 4, C_DIM));
-  // wifi + small clock
+  if (current == &homePage) {
+    tft.setTextColor(C_FG); tft.drawString("Home", 10, 14, 2);
+  } else {
+    tft.setTextColor(C_ACCENT); tft.drawString("< Home", 8, 14, 2);
+    tft.setTextDatum(MC_DATUM); tft.setTextColor(C_FG);
+    tft.drawString(current->title(), 160, 14, 2);
+  }
   tft.fillCircle(312, 14, 4, WiFi.status() == WL_CONNECTED ? C_GOOD : C_BAD);
   struct tm t;
   if (getLocalTime(&t, 0)) {
-    char b[8]; strftime(b, sizeof(b), CLOCK_24H ? "%H:%M" : "%I:%M", &t);
+    char b[10]; strftime(b, sizeof(b), S.clock24 ? "%H:%M" : "%I:%M %p", &t);
     tft.setTextDatum(MR_DATUM); tft.setTextColor(C_DIM);
     tft.drawString(b, 302, 14, 2);
   }
-}
-
-static void showPage(int idx) {
-  current = (idx + NUM_PAGES) % NUM_PAGES;
-  needRedraw = true;
 }
 
 // ---------- automations ----------
@@ -58,12 +75,12 @@ static void autoBrightness() {
   if (millis() - last < 500) return;
   last = millis();
 
-  // Night mode: screen off between NIGHT_START_H and NIGHT_END_H (tap wakes for 30 s)
+  // Night mode: screen off between nightStart and nightEnd (tap wakes for 30 s)
   struct tm t;
   bool night = false;
-  if (NIGHT_OFF && getLocalTime(&t, 0)) {
-    night = NIGHT_START_H > NIGHT_END_H ? (t.tm_hour >= NIGHT_START_H || t.tm_hour < NIGHT_END_H)
-                                        : (t.tm_hour >= NIGHT_START_H && t.tm_hour < NIGHT_END_H);
+  if (S.nightOff && getLocalTime(&t, 0)) {
+    night = S.nightStart > S.nightEnd ? (t.tm_hour >= S.nightStart || t.tm_hour < S.nightEnd)
+                                      : (t.tm_hour >= S.nightStart && t.tm_hour < S.nightEnd);
   }
   if (night && millis() - wokeAt > 30000) {
     if (!screenOff) { hw::setBacklight(0); screenOff = true; }
@@ -72,33 +89,31 @@ static void autoBrightness() {
   screenOff = false;
 
   int target = BRIGHT_MAX;
-  if (AUTO_DIM) {
+  if (S.autoDim && S.ldrDark != S.ldrBright) {
     int raw = hw::ldrRaw();
-    target = map(constrain(raw, LDR_BRIGHT_RAW, LDR_DARK_RAW), LDR_BRIGHT_RAW, LDR_DARK_RAW, BRIGHT_MAX, BRIGHT_MIN);
+    int lo = min(S.ldrBright, S.ldrDark), hi = max(S.ldrBright, S.ldrDark);
+    target = map(constrain(raw, lo, hi), S.ldrBright, S.ldrDark, BRIGHT_MAX, S.brightMin);
   }
   smooth += (target - smooth) * 0.3f;
   hw::setBacklight((uint8_t)smooth);
 }
 
-// ---------- touch / swipe ----------
+// ---------- touch ----------
 static void handleTouch() {
   static bool down = false;
-  static int16_t sx, sy, lx, ly;
+  static int16_t sx, sy;
   int16_t x, y;
   if (hw::touch(x, y)) {
     if (!down) { down = true; sx = x; sy = y; }
-    lx = x; ly = y;
     return;
   }
   if (!down) return;
-  down = false;                           // finger lifted
+  down = false;                           // finger lifted -> it's a tap
   lastInteraction = millis();
   if (screenOff) { wokeAt = millis(); screenOff = false; hw::setBacklight(BRIGHT_MAX); return; }
   wokeAt = millis();
-  int dx = lx - sx, dy = ly - sy;
-  if (abs(dx) > 60 && abs(dx) > abs(dy)) showPage(current + (dx < 0 ? 1 : -1));
-  else if (sy < PAGE_Y) showPage(current + (sx > 160 ? 1 : -1));   // tap header to change page
-  else PAGES[current]->onTap(sx, sy);
+  if (sy < PAGE_Y) { if (sx < 110) nav::home(); return; }
+  current->onTap(sx, sy);
 }
 
 // ---------- Wi-Fi ----------
@@ -117,10 +132,12 @@ static void configModeCallback(WiFiManager* wm) {
 
 void setup() {
   Serial.begin(115200);
+  settings::load();
   hw::begin();
   tft.setTextDatum(MC_DATUM); tft.setTextColor(C_FG);
   tft.drawString("Connecting to Wi-Fi...", 160, 120, 4);
 
+  WiFi.setHostname(HOSTNAME);
   WiFiManager wm;
   wm.setAPCallback(configModeCallback);
   wm.setConfigPortalTimeout(300);
@@ -128,23 +145,30 @@ void setup() {
   int16_t x, y;
   if (hw::touch(x, y)) wm.resetSettings();
   if (!wm.autoConnect("CYD-Setup")) ESP.restart();
+  WiFi.setSleep(false);
 
-  configTzTime(TIMEZONE, "pool.ntp.org", "time.google.com");
+  configTzTime(S.tz.c_str(), "pool.ntp.org", "time.google.com");
+  web::begin();
   for (int i = 0; i < NUM_PAGES; i++) PAGES[i]->begin();
+
   tft.fillScreen(C_BG);
+  tft.setTextDatum(MC_DATUM); tft.setTextColor(C_DIM);
+  tft.drawString("Settings: http://" HOSTNAME ".local", 160, 110, 2);
+  tft.drawString("or http://" + WiFi.localIP().toString(), 160, 130, 2);
+  delay(1500);
   lastInteraction = millis();
 }
 
 void loop() {
+  hw::tick();
+  web::loop();
   handleTouch();
   autoBrightness();
 
-  for (int i = 0; i < NUM_PAGES; i++)
-    if (PAGES[i]->update(i == current) && i == current) needRedraw = true;
-
-  if (AUTO_ROTATE_SEC > 0 && millis() - lastInteraction > AUTO_ROTATE_SEC * 1000UL) {
-    lastInteraction = millis();
-    showPage(current + 1);
+  if (current == &homePage) homePage.update(true);
+  for (int i = 0; i < NUM_PAGES; i++) {
+    hw::tick(); web::loop(); handleTouch();         // stay responsive between slow fetches
+    if (PAGES[i]->update(PAGES[i] == current) && PAGES[i] == current) needRedraw = true;
   }
 
   // refresh the header clock once a minute
@@ -155,12 +179,12 @@ void loop() {
     needRedraw = false;
     drawHeader();
     clearContent();
-    PAGES[current]->draw();
+    current->draw();
   }
 
   if (WiFi.status() != WL_CONNECTED) {
     static unsigned long lastTry = 0;
     if (millis() - lastTry > 15000) { lastTry = millis(); WiFi.reconnect(); }
   }
-  delay(10);
+  delay(5);
 }

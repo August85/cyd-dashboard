@@ -13,6 +13,9 @@ namespace hw {
   uint8_t backlight();
   int  ldrRaw();                      // light sensor raw reading
   void led(uint8_t r, uint8_t g, uint8_t b);  // onboard RGB LED (on/off per channel)
+  // Speaker (GPIO26): play `count` beeps of `ms` length at `freq` Hz, without blocking.
+  void beep(int count = 1, int freq = 2000, int ms = 150);
+  void tick();                        // call from loop()
 }
 
 // Colours used across pages

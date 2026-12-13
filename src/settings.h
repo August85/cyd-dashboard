@@ -1,0 +1,30 @@
+#pragma once
+#include <Arduino.h>
+
+// Runtime settings, editable from the web settings page (http://cyd.local).
+// Stored in flash (NVS). Defaults come from config.h.
+struct Settings {
+  String tz;            // POSIX TZ string
+  String city;
+  float  lat, lon;
+  bool   unitsF;
+  bool   clock24;
+  String bridge;        // Mac helper, e.g. "Abhimanyus-Mac-mini.local:8765"
+  bool   autoDim;
+  int    ldrBright, ldrDark, brightMin;
+  bool   nightOff;
+  int    nightStart, nightEnd;
+  int    focusMin, breakMin;
+  bool   sound;
+  int    glucoseLow, glucoseHigh;
+};
+
+extern Settings S;
+
+namespace settings {
+  void load();
+  void save();
+  void applyTimezone();
+  uint32_t version();     // bumps every save, so pages can refetch
+  void bump();
+}
