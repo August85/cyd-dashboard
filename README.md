@@ -12,7 +12,7 @@ A **home screen of tiles**: tap a tile to open it, tap **< Home** (top-left) to 
 | **Weather** | Current conditions + 3-day forecast (Open-Meteo, no API key) |
 | **Data** | Any values from any JSON URL (crypto, exchange rates...). Tap to refresh |
 | **Actions** | Buttons that call a webhook (Home Assistant, ntfy.sh, IFTTT...) |
-| **Settings** | The display's address, Mac helper status, sound on/off, restart, reset Wi-Fi |
+| **Settings** | The display's address, glucose and heart-rate connection status, sound on/off, restart, reset Wi-Fi |
 
 **Web settings:** open **http://cyd.local** (or the IP on the Settings tile) on any phone or computer on the same Wi-Fi to change city, time zone, timer lengths, glucose range, brightness and night hours. No re-flashing needed.
 
