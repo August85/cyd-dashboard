@@ -8,11 +8,11 @@
 #include "settings.h"
 #include "hw.h"
 #include "web.h"
+#include "heart.h"
 #include "Page.h"
 #include "pages/HomePage.h"
 #include "pages/HealthPage.h"
 #include "pages/TimerPage.h"
-#include "pages/MacPage.h"
 #include "pages/ClockPage.h"
 #include "pages/WeatherPage.h"
 #include "pages/JsonPage.h"
@@ -22,13 +22,12 @@
 // ---- Pages: each one gets a tile on the home screen, in this order (max 8 fit) ----
 static HealthPage   healthPage;
 static TimerPage    timerPage;
-static MacPage      macPage;
 static ClockPage    clockPage;
 static WeatherPage  weatherPage;
 static JsonPage     jsonPage;
 static ActionsPage  actionsPage;
 static SettingsPage settingsPage;
-static Page* PAGES[] = { &healthPage, &timerPage, &macPage, &clockPage, &weatherPage, &jsonPage, &actionsPage, &settingsPage };
+static Page* PAGES[] = { &healthPage, &timerPage, &clockPage, &weatherPage, &jsonPage, &actionsPage, &settingsPage };
 static const int NUM_PAGES = sizeof(PAGES) / sizeof(PAGES[0]);
 static HomePage homePage(PAGES, NUM_PAGES);
 
@@ -149,6 +148,7 @@ void setup() {
 
   configTzTime(S.tz.c_str(), "pool.ntp.org", "time.google.com");
   web::begin();
+  heart::begin();
   for (int i = 0; i < NUM_PAGES; i++) PAGES[i]->begin();
 
   tft.fillScreen(C_BG);

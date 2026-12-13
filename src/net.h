@@ -11,7 +11,3 @@ namespace net {
   JsonVariantConst path(JsonVariantConst root, const char* path);
 }
 
-namespace net {
-  // Full URL to the Mac helper, resolving "name.local" via mDNS. Empty if not resolvable.
-  String bridgeUrl(const char* path);
-}

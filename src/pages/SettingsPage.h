@@ -2,13 +2,13 @@
 #include "../Page.h"
 #include "../settings.h"
 #include "../config.h"
-#include "../net.h"
+#include "../libre.h"
+#include "../heart.h"
 #include <WiFi.h>
 #include <WiFiManager.h>
 
 // On-device info + a few controls. Full settings live at http://cyd.local
 class SettingsPage : public Page {
-  String bridgeState = "checking...";
   unsigned long lastCheck = 0;
 public:
   const char* title() override { return "Settings"; }
@@ -22,13 +22,9 @@ public:
   }
 
   bool update(bool visible) override {
-    if (!visible || (lastCheck && millis() - lastCheck < 10000)) return false;
+    if (!visible || millis() - lastCheck < 5000) return false;
     lastCheck = millis();
-    String url = net::bridgeUrl("/api/ping");
-    JsonDocument d;
-    String st = url.isEmpty() ? "not found" : (net::getJson(url, d) ? "connected" : "not responding");
-    if (st != bridgeState) { bridgeState = st; return true; }
-    return false;
+    return true;
   }
 
   void draw() override {
@@ -41,8 +37,8 @@ public:
     line("Web settings", "http://" HOSTNAME ".local", TFT_YELLOW);
     line("or", "http://" + WiFi.localIP().toString(), TFT_YELLOW);
     line("Wi-Fi", WiFi.SSID() + "  (" + String(WiFi.RSSI()) + " dBm)");
-    line("Mac helper", S.bridge);
-    line("", bridgeState, bridgeState == "connected" ? C_GOOD : C_BAD);
+    line("Glucose", libre::data.ok ? String("OK") : libre::data.error.substring(0, 30), libre::data.ok ? C_GOOD : C_BAD);
+    line("Heart rate", heart::status().substring(0, 30), heart::connected() ? C_GOOD : C_BAD);
     line("Firmware", FW_VERSION);
     drawButton(10, 168, 95, 40, S.sound ? "Sound on" : "Sound off", C_ACCENT, S.sound);
     drawButton(112, 168, 95, 40, "Restart", C_DIM);

@@ -6,9 +6,8 @@ A **home screen of tiles**: tap a tile to open it, tap **< Home** (top-left) to 
 
 | Tile | What it shows |
 |---|---|
-| **Health** | Live glucose (FreeStyle Libre) with trend arrow and 3-hour graph, plus Whoop recovery, HRV, resting HR, sleep, strain, SpO2, calories. Beeps and lights the LED when glucose is out of range |
+| **Health** | Live glucose (FreeStyle Libre via LibreLinkUp) with trend arrow and 12-hour graph, plus live heart rate and HRV over Bluetooth from your WHOOP. Beeps and lights the LED when glucose is out of range |
 | **Timer** | Desk focus timer: Focus / Break countdowns and a stopwatch in big digits. Start, pause, reset, +/-5 min. Beeps when done, then sets up your break. Counts today's sessions |
-| **Mac** | CPU, RAM, disk, network speed, top apps of your Mac |
 | **Clock** | Big time, weekday, date |
 | **Weather** | Current conditions + 3-day forecast (Open-Meteo, no API key) |
 | **Data** | Any values from any JSON URL (crypto, exchange rates...). Tap to refresh |
@@ -19,7 +18,7 @@ A **home screen of tiles**: tap a tile to open it, tap **< Home** (top-left) to 
 
 **Automations:** auto-dim with the light sensor, screen off at night (tap to wake), glucose low/high alerts, timer beeps.
 
-Health and Mac data come from a small helper on your Mac, see [Mac helper](#mac-helper-health--mac-stats).
+Everything runs on the display itself: no app or server on your computer.
 
 ---
 
@@ -42,24 +41,23 @@ Health and Mac data come from a small helper on your Mac, see [Mac helper](#mac-
 3. Edit **`src/config.h`** for the Data and Actions lists and the default settings.
 4. Click the **→ Upload** arrow in the blue status bar. Open the **plug icon** (Serial Monitor) to see logs.
 
-Arduino IDE instead? Install the ESP32 board package (2.0.x), libraries *TFT_eSPI*, *XPT2046_Touchscreen*, *ArduinoJson*, *WiFiManager* (tzapu), copy `arduino-ide/User_Setup.h` over `Arduino/libraries/TFT_eSPI/User_Setup.h`, put the `src` folder inside a sketch folder named `cyd_dashboard` with an empty `cyd_dashboard.ino`, choose board "ESP32 Dev Module" and partition "Minimal SPIFFS (1.9MB APP with OTA)".
+Arduino IDE instead? Install the ESP32 board package (2.0.x), libraries *TFT_eSPI*, *XPT2046_Touchscreen*, *ArduinoJson*, *WiFiManager* (tzapu), *NimBLE-Arduino* 1.4.x, copy `arduino-ide/User_Setup.h` over `Arduino/libraries/TFT_eSPI/User_Setup.h`, put the `src` folder inside a sketch folder named `cyd_dashboard` with an empty `cyd_dashboard.ino`, choose board "ESP32 Dev Module" and partition "Minimal SPIFFS (1.9MB APP with OTA)".
 
 ## Updates over Wi-Fi
 
 - **From the browser:** open http://cyd.local/update and upload `firmware-ota.bin` (prebuilt) or your own `.pio/build/cyd/firmware.bin` after ✓ Build in PlatformIO.
 - **From PlatformIO:** choose the `env:cyd-ota` environment in the status bar and press Upload (or `pio run -e cyd-ota -t upload`).
 
-## Mac helper (Health + Mac stats)
+## Health setup
 
-`mac-bridge/desk_bridge.py` is a small Python server (standard library only) that runs on your Mac and serves `/api/mac` and `/api/health` to the display.
+**Glucose (LibreLinkUp):** the display logs in to LibreLinkUp itself, like the LibreLinkUp phone app.
+1. In the Libre app: Connected Apps > LibreLinkUp > invite a second email (a follower account).
+2. Install LibreLinkUp on a phone once, sign in with that email, accept the invite and the terms.
+3. On http://cyd.local enter that email and password under **Glucose** and Save. The reading appears within a minute.
 
-1. `cd mac-bridge && ./install.sh` starts it now and at every login, and opens its status page (http://localhost:8765).
-   The first run creates `~/.desk-bridge/config.json`. macOS may ask to allow incoming connections for Python: click Allow.
-2. **Glucose:** if the **Ma Sugar** app is running, nothing else is needed (it reads `~/Documents/Ma Sugar/readings.csv`; macOS may ask to let Python access Documents). Otherwise put your LibreLinkUp follower login in `libre_email` / `libre_password` in the config.
-3. **Whoop:** go to https://developer.whoop.com, sign in with your Whoop account, create an app (any name), add the redirect URL `http://localhost:8765/whoop/callback`, tick the read scopes (recovery, cycles, sleep, profile, body measurement). Copy the Client ID and Secret into `whoop_client_id` / `whoop_client_secret`, run `./install.sh` again, then click **Sign in to Whoop** on http://localhost:8765.
-4. On the display's web settings, set **Mac helper** to the address the status page shows (e.g. `Your-Mac.local:8765`).
+The password is stored on the display and never shown on the settings page. LibreLinkUp's API is unofficial, so Abbott may change it. Not a medical device.
 
-Logs: `~/.desk-bridge/bridge.log`. Stop it: `./uninstall.sh`. The helper answers anyone on your home network; don't run it on public Wi-Fi.
+**Heart rate (Bluetooth):** in the WHOOP app go to Device settings and turn on **Broadcast Heart Rate**. The display finds it within about 20 s and shows heart rate, HRV (RMSSD from beat-to-beat intervals, last ~2 minutes) and a 10-minute graph. Recovery, sleep and strain are calculated in WHOOP's cloud and aren't sent over Bluetooth, so they aren't shown. Any standard Bluetooth heart-rate sensor works; set the name filter on the settings page (blank = first one found).
 
 ## First boot: Wi-Fi
 
@@ -73,7 +71,8 @@ To change networks later: **hold your finger on the screen while pressing RST**.
 | White/blank screen or wrong colours | In `platformio.ini` change `-DILI9341_2_DRIVER=1` to `-DILI9341_DRIVER=1`. Boards with **two USB ports** use an ST7789: use `-DST7789_DRIVER=1` and add `-DTFT_INVERSION_OFF`/`ON` as needed |
 | Taps land in the wrong place | Adjust `TS_MINX/MAXX/MINY/MAXY` in `src/hw.cpp` (watch Serial for raw values) |
 | Screen too dim / bright | The web settings page shows the live light-sensor value: note it in a bright and a dark room and enter both |
-| Health / Mac tiles say "Can't find the Mac helper" | Check http://localhost:8765 on the Mac, then enter the IP:port it shows (instead of the .local name) in web settings |
+| Heart rate stays on "Searching..." | Check Broadcast Heart Rate is on in the WHOOP app. If your phone or car is connected to the band, it may not accept a second connection |
+| Glucose shows a login error | Log in to the LibreLinkUp phone app with the same follower account and accept any new terms |
 | cyd.local doesn't open | Use the IP shown on the Settings tile |
 | Upload fails "Failed to connect" | Hold **BOOT**, press **RST**, release BOOT, upload again |
 

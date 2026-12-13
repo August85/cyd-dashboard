@@ -9,7 +9,9 @@ struct Settings {
   float  lat, lon;
   bool   unitsF;
   bool   clock24;
-  String bridge;        // Mac helper, e.g. "Abhimanyus-Mac-mini.local:8765"
+  String libreEmail;    // LibreLinkUp follower login
+  String librePass;
+  String hrName;        // optional: only connect to a heart-rate device whose name contains this
   bool   autoDim;
   int    ldrBright, ldrDark, brightMin;
   bool   nightOff;

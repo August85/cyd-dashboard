@@ -8,6 +8,8 @@
 #include "config.h"
 #include "net.h"
 #include "hw.h"
+#include "libre.h"
+#include "heart.h"
 
 static WebServer server(80);
 
@@ -69,9 +71,13 @@ static void handleRoot() {
   h += check("unitsF", "Fahrenheit and mph", S.unitsF);
   h += check("clock24", "24-hour clock", S.clock24);
 
-  h += "<h2>Mac helper</h2>";
-  h += input("bridge", "Address of the Mac running desk_bridge.py (host:port)", S.bridge);
-  h += "<p class=note>Its own page shows the right address. Example: Abhimanyus-Mac-mini.local:8765 or 192.168.1.20:8765</p>";
+  h += "<h2>Glucose (LibreLinkUp)</h2>";
+  h += input("lEmail", "LibreLinkUp follower email", S.libreEmail, "email", "autocomplete=off");
+  h += input("lPass", S.librePass.length() ? "Password (saved, leave blank to keep)" : "Password", "", "password", "autocomplete=new-password");
+  h += "<p class=note>Status: " + esc(libre::data.ok ? String("OK, ") + libre::data.mgdl + " mg/dL" : libre::data.error) + "</p>";
+  h += "<h2>Heart rate (Bluetooth)</h2>";
+  h += input("hrName", "Device name contains (blank = first one found)", S.hrName);
+  h += "<p class=note>In the WHOOP app turn on Broadcast Heart Rate. Status: " + esc(heart::connected() ? "connected to " + heart::status() : heart::status()) + "</p>";
   h += "<div class=row><div>" + input("gLow", "Glucose low (mg/dL)", String(S.glucoseLow), "number") + "</div><div>" + input("gHigh", "Glucose high", String(S.glucoseHigh), "number") + "</div></div>";
 
   h += "<h2>Desk timer</h2>";
@@ -112,7 +118,15 @@ static void handleSave() {
   S.tz = arg("tz");
   S.unitsF = server.hasArg("unitsF");
   S.clock24 = server.hasArg("clock24");
-  S.bridge = arg("bridge"); S.bridge.trim();
+  String email = arg("lEmail"); email.trim();
+  String pass = arg("lPass");
+  if (email != S.libreEmail || pass.length()) {
+    S.libreEmail = email;
+    if (pass.length()) S.librePass = pass;
+    if (email.isEmpty()) S.librePass = "";
+    libre::forget();
+  }
+  S.hrName = arg("hrName"); S.hrName.trim();
   S.glucoseLow = arg("gLow").toInt(); S.glucoseHigh = arg("gHigh").toInt();
   S.focusMin = constrain(arg("focus").toInt(), 1, 180); S.breakMin = constrain(arg("break").toInt(), 1, 60);
   S.sound = server.hasArg("sound");

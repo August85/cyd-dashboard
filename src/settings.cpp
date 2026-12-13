@@ -17,7 +17,9 @@ void load() {
   S.lon        = prefs.getFloat("lon", WEATHER_LON);
   S.unitsF     = prefs.getBool("unitsF", WEATHER_UNITS_F);
   S.clock24    = prefs.getBool("clock24", CLOCK_24H);
-  S.bridge     = prefs.getString("bridge", BRIDGE_HOST);
+  S.libreEmail = prefs.getString("lEmail", "");
+  S.librePass  = prefs.getString("lPass", "");
+  S.hrName     = prefs.getString("hrName", HR_DEVICE_NAME);
   S.autoDim    = prefs.getBool("autoDim", AUTO_DIM);
   S.ldrBright  = prefs.getInt("ldrB", LDR_BRIGHT_RAW);
   S.ldrDark    = prefs.getInt("ldrD", LDR_DARK_RAW);
@@ -41,7 +43,9 @@ void save() {
   prefs.putFloat("lon", S.lon);
   prefs.putBool("unitsF", S.unitsF);
   prefs.putBool("clock24", S.clock24);
-  prefs.putString("bridge", S.bridge);
+  prefs.putString("lEmail", S.libreEmail);
+  prefs.putString("lPass", S.librePass);
+  prefs.putString("hrName", S.hrName);
   prefs.putBool("autoDim", S.autoDim);
   prefs.putInt("ldrB", S.ldrBright);
   prefs.putInt("ldrD", S.ldrDark);

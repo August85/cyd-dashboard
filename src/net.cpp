@@ -69,34 +69,3 @@ JsonVariantConst path(JsonVariantConst v, const char* p) {
 
 } // namespace net
 
-#include <ESPmDNS.h>
-#include "settings.h"
-
-namespace net {
-
-String bridgeUrl(const char* path) {
-  static String cachedFor, cachedHostPort;
-  static unsigned long resolvedAt = 0;
-  String hp = S.bridge;
-  hp.trim();
-  if (hp.isEmpty()) return "";
-  if (hp.startsWith("http://")) hp = hp.substring(7);
-  if (hp.endsWith("/")) hp.remove(hp.length() - 1);
-  String host = hp, port = "8765";
-  int colon = hp.indexOf(':');
-  if (colon > 0) { host = hp.substring(0, colon); port = hp.substring(colon + 1); }
-
-  if (host.endsWith(".local")) {
-    // HTTPClient can't resolve .local names itself: ask mDNS, cache for 10 min
-    if (cachedFor != hp || millis() - resolvedAt > 600000UL || cachedHostPort.isEmpty()) {
-      IPAddress ip = MDNS.queryHost(host.substring(0, host.length() - 6), 2000);
-      if (ip == IPAddress(0, 0, 0, 0)) { Serial.printf("mDNS: can't find %s\n", host.c_str()); return ""; }
-      cachedFor = hp; resolvedAt = millis();
-      cachedHostPort = ip.toString() + ":" + port;
-    }
-    return "http://" + cachedHostPort + path;
-  }
-  return "http://" + host + ":" + port + path;
-}
-
-} // namespace net

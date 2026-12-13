@@ -56,8 +56,9 @@ static const ActionButton ACTIONS[] = {
 #define NIGHT_START_H   23
 #define NIGHT_END_H     7
 
-// ---- Mac helper (mac-bridge/desk_bridge.py) that serves Mac stats, glucose and Whoop data
-#define BRIDGE_HOST     "Abhimanyus-Mac-mini.local:8765"
+// ---- Heart rate over Bluetooth: leave "" to use the first heart-rate broadcaster found,
+//      or part of its name, e.g. "WHOOP". (Changeable at http://cyd.local)
+#define HR_DEVICE_NAME  "WHOOP"
 
 // ---- Glucose range (mg/dL) for colours
 #define GLUCOSE_LOW     70
@@ -67,5 +68,5 @@ static const ActionButton ACTIONS[] = {
 #define TIMER_FOCUS_MIN 25
 #define TIMER_BREAK_MIN 5
 
-#define FW_VERSION      "2.0.0"
+#define FW_VERSION      "3.0.0"
 #define HOSTNAME        "cyd"           // -> http://cyd.local
