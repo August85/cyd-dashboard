@@ -1,0 +1,58 @@
+#pragma once
+// =====================================================================
+//  EDIT THIS FILE to personalise your dashboard.
+//  Wi-Fi is NOT set here: on first boot the board opens a hotspot
+//  called "CYD-Setup" - connect with your phone and pick your network.
+// =====================================================================
+
+// ---- Time zone (POSIX string). Examples:
+//  India            "IST-5:30"
+//  UK               "GMT0BST,M3.5.0/1,M10.5.0"
+//  Central Europe   "CET-1CEST,M3.5.0,M10.5.0/3"
+//  US Eastern       "EST5EDT,M3.2.0,M11.1.0"
+//  US Pacific       "PST8PDT,M3.2.0,M11.1.0"
+#define TIMEZONE      "IST-5:30"
+#define CLOCK_24H     true
+
+// ---- Weather (Open-Meteo, free, no API key). Find lat/lon on Google Maps.
+#define WEATHER_CITY  "New Delhi"
+#define WEATHER_LAT   28.61
+#define WEATHER_LON   77.21
+#define WEATHER_UNITS_F false              // true = Fahrenheit
+#define WEATHER_REFRESH_MIN 15
+
+// ---- "Data" page: any JSON URL -> one line on screen.
+//  path uses dots and [index], e.g. "bitcoin.usd" or "items[0].name"
+struct JsonItem { const char* label; const char* url; const char* path; const char* suffix; };
+static const JsonItem JSON_ITEMS[] = {
+  { "Bitcoin",  "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd", "bitcoin.usd",  " $" },
+  { "Ethereum", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd", "ethereum.usd", " $" },
+  { "USD->INR", "https://open.er-api.com/v6/latest/USD", "rates.INR", "" },
+};
+#define JSON_REFRESH_MIN 5
+
+// ---- "Actions" page: up to 4 buttons that call a URL when tapped.
+//  Works with Home Assistant webhooks, IFTTT, Node-RED, ntfy.sh, etc.
+//  method: "GET" or "POST". body is sent for POST (can be "").
+struct ActionButton { const char* label; const char* method; const char* url; const char* body; };
+static const ActionButton ACTIONS[] = {
+  { "Ping phone", "POST", "https://ntfy.sh/CHANGE-ME-my-cyd-topic", "Hello from my desk display" },
+  { "Lights",     "POST", "http://homeassistant.local:8123/api/webhook/CHANGE-ME", "" },
+};
+
+// ---- Automation: auto-dim backlight with the light sensor (LDR on GPIO34)
+#define AUTO_DIM        true
+#define BRIGHT_MAX      255
+#define BRIGHT_MIN      15
+// Raw LDR values (see "Actions" page footer for the live reading).
+// On most CYDs: bright room ~0-50, dark room ~300+.
+#define LDR_BRIGHT_RAW  20
+#define LDR_DARK_RAW    400
+
+// ---- Automation: switch the screen off at night (0-23h). Tap to wake.
+#define NIGHT_OFF       true
+#define NIGHT_START_H   23
+#define NIGHT_END_H     7
+
+// ---- Automation: auto-rotate pages every N seconds (0 = off)
+#define AUTO_ROTATE_SEC 0
