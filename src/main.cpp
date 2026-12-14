@@ -135,6 +135,7 @@ void setup() {
   hw::begin();
   tft.setTextDatum(MC_DATUM); tft.setTextColor(C_FG);
   tft.drawString("Connecting to Wi-Fi...", 160, 120, 4);
+  tft.setTextColor(C_DIM); tft.drawString("v" FW_VERSION, 160, 150, 2);
 
   WiFi.setHostname(HOSTNAME);
   WiFiManager wm;
@@ -144,11 +145,13 @@ void setup() {
   int16_t x, y;
   if (hw::touch(x, y)) wm.resetSettings();
   if (!wm.autoConnect("CYD-Setup")) ESP.restart();
-  WiFi.setSleep(false);
+  // Note: Wi-Fi modem sleep must stay ON when Bluetooth is used, or the ESP32 aborts and reboots.
 
   configTzTime(S.tz.c_str(), "pool.ntp.org", "time.google.com");
   web::begin();
-  heart::begin();
+  // If the last boot crashed, skip Bluetooth this time so the display stays usable
+  if (esp_reset_reason() == ESP_RST_PANIC) Serial.println("Last boot crashed: Bluetooth disabled for this boot");
+  else heart::begin();
   for (int i = 0; i < NUM_PAGES; i++) PAGES[i]->begin();
 
   tft.fillScreen(C_BG);

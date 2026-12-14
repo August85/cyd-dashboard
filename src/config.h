@@ -68,5 +68,5 @@ static const ActionButton ACTIONS[] = {
 #define TIMER_FOCUS_MIN 25
 #define TIMER_BREAK_MIN 5
 
-#define FW_VERSION      "3.0.0"
+#define FW_VERSION      "3.0.1"
 #define HOSTNAME        "cyd"           // -> http://cyd.local

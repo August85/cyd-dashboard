@@ -15,6 +15,7 @@ static volatile int curBpm = 0;
 static volatile unsigned long lastBeat = 0;
 static String devName;
 static unsigned long lastScan = 0;
+static bool started = false;
 
 // Beat-to-beat (RR) intervals in ms, ring buffer
 static const int RR_MAX = 120;
@@ -62,6 +63,7 @@ class ClientCB : public NimBLEClientCallbacks {
 };
 
 void begin() {
+  started = true;
   NimBLEDevice::init("CYD");
   NimBLEScan* scan = NimBLEDevice::getScan();
   scan->setAdvertisedDeviceCallbacks(new ScanCB(), false);
@@ -100,6 +102,7 @@ void loop() {
     }
   }
 
+  if (!started) return;
   if (client && client->isConnected()) return;
   if (found) {
     NimBLEAdvertisedDevice* dev = found;
@@ -134,6 +137,7 @@ int hrv() {
 }
 
 String status() {
+  if (!started) return "Bluetooth off (restart to retry)";
   if (connected()) return devName;
   return S.hrName.length() ? "Searching for " + S.hrName + "..." : String("Searching...");
 }
