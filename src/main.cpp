@@ -136,12 +136,26 @@ void setup() {
   tft.setTextColor(C_DIM); tft.drawString("v" FW_VERSION, 160, 150, 2);
 
   WiFi.setHostname(HOSTNAME);
+  WiFi.mode(WIFI_STA);                // start Wi-Fi so the saved network can be read from flash
   WiFiManager wm;
   wm.setAPCallback(configModeCallback);
-  wm.setConfigPortalTimeout(300);
-  // Hold the screen while powering on to re-run Wi-Fi setup
+  wm.setConnectTimeout(20);           // per attempt, seconds
+  wm.setConnectRetries(3);            // a slow router after a restart shouldn't trigger setup
+  wm.setWiFiAutoReconnect(true);
+  // Wi-Fi is saved in flash and survives updates. If it's saved but the network is just not
+  // reachable right now, don't sit in setup mode forever: give up after 3 min and retry.
+  wm.setConfigPortalTimeout(wm.getWiFiIsSaved() ? 180 : 600);
+
+  // Hold the screen for 3 s while powering on to re-run Wi-Fi setup (a short/phantom touch does nothing)
   int16_t x, y;
-  if (hw::touch(x, y)) wm.resetSettings();
+  if (hw::touch(x, y)) {
+    unsigned long t0 = millis(); bool held = true;
+    tft.fillScreen(C_BG); tft.setTextColor(TFT_YELLOW);
+    tft.drawString("Keep holding to reset Wi-Fi...", 160, 120, 2);
+    while (millis() - t0 < 3000) { if (!hw::touch(x, y)) { held = false; break; } delay(50); }
+    if (held) { wm.resetSettings(); tft.fillScreen(C_BG); tft.drawString("Wi-Fi reset", 160, 120, 4); delay(800); }
+    tft.fillScreen(C_BG); tft.setTextColor(C_FG); tft.drawString("Connecting to Wi-Fi...", 160, 120, 4);
+  }
   if (!wm.autoConnect("CYD-Setup")) ESP.restart();
   // Note: Wi-Fi modem sleep must stay ON when Bluetooth is used, or the ESP32 aborts and reboots.
 
