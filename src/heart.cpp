@@ -65,6 +65,12 @@ class ScanCB : public NimBLEAdvertisedDeviceCallbacks {
       portEXIT_CRITICAL(&seenMux);
     }
     if (found) return;
+    // Known address: take it, whatever it advertises
+    if (S.hrAddr.length() && addr.equalsIgnoreCase(S.hrAddr)) {
+      found = new NimBLEAdvertisedDevice(*dev);
+      NimBLEDevice::getScan()->stop();
+      return;
+    }
     for (int i = 0; i < skipN; i++) if (skipAddr[i] == addr) return;
     bool hr = dev->isAdvertisingService(HR_SERVICE);
     bool whoop = contains(name, "whoop") || dev->isAdvertisingService(WHOOP_SVC);
@@ -94,28 +100,44 @@ void begin() {
   scan->setWindow(50);
 }
 
-static bool connectTo(NimBLEAdvertisedDevice* dev) {
-  if (!client) {
-    client = NimBLEDevice::createClient();
-    client->setClientCallbacks(new ClientCB(), false);
-    client->setConnectTimeout(8);
-  }
-  if (!client->connect(dev)) return false;
+static void ensureClient() {
+  if (client) return;
+  client = NimBLEDevice::createClient();
+  client->setClientCallbacks(new ClientCB(), false);
+  client->setConnectTimeout(5);
+}
+
+// After connecting: find Heart Rate (0x180D) / Measurement (0x2A37) and subscribe
+static bool subscribeHr(const String& name, const NimBLEAddress& addr) {
   NimBLERemoteService* svc = client->getService(HR_SERVICE);
   NimBLERemoteCharacteristic* ch = svc ? svc->getCharacteristic(HR_MEASUREMENT) : nullptr;
   if (!ch || !ch->canNotify()) {
-    Serial.printf("BLE: %s has no heart-rate service (is Broadcast Heart Rate on?)\n", dev->getName().c_str());
-    if (skipN < 8) skipAddr[skipN++] = dev->getAddress().toString().c_str();
+    Serial.printf("BLE: %s has no heart-rate service (is Broadcast Heart Rate on?)\n", name.c_str());
+    if (skipN < 8 && !String(addr.toString().c_str()).equalsIgnoreCase(S.hrAddr)) skipAddr[skipN++] = addr.toString().c_str();
     client->disconnect(); return false;
   }
   if (!ch->subscribe(true, onNotify)) {
-    client->secureConnection();                                // some bands need pairing first
+    client->secureConnection();
     if (!ch->subscribe(true, onNotify)) { client->disconnect(); return false; }
   }
-  devName = dev->getName().c_str();
-  if (devName.isEmpty()) devName = "Heart-rate sensor";
+  devName = name.length() ? name : String("Heart-rate sensor");
   return true;
 }
+
+// Connect straight to the saved address (WHOOP uses a fixed random-static address)
+static bool connectByAddress() {
+  ensureClient();
+  NimBLEAddress a(std::string(S.hrAddr.c_str()), BLE_ADDR_RANDOM);
+  if (!client->connect(a)) return false;
+  return subscribeHr(devName.length() ? devName : String("WHOOP band"), a);
+}
+
+static bool connectTo(NimBLEAdvertisedDevice* dev) {
+  ensureClient();
+  if (!client->connect(dev)) return false;
+  return subscribeHr(dev->getName().c_str(), dev->getAddress());
+}
+
 
 void loop() {
   // daily min/max + 10 s history
@@ -139,6 +161,12 @@ void loop() {
     bool ok = connectTo(dev);
     found = nullptr; delete dev;
     if (ok) return;
+  }
+  // Every 30 s, if the scan hasn't found it, try the saved address directly (blocks up to ~5 s)
+  static unsigned long lastDirect = 0;
+  if (!scanning && S.hrAddr.length() >= 17 && millis() - lastDirect > 30000UL) {
+    lastDirect = millis();
+    if (connectByAddress()) return;
   }
   // (re)scan every 15 s for 5 s, in the background
   if (!scanning && millis() - lastScan > 15000UL) {

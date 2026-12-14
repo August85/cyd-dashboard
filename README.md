@@ -55,7 +55,7 @@ See **[UPDATING.md](UPDATING.md)** for step-by-step instructions. In short: down
 
 The password is stored on the display and never shown on the settings page. LibreLinkUp's API is unofficial, so Abbott may change it. Not a medical device.
 
-**Heart rate (Bluetooth):** in the WHOOP app go to Device settings and turn on **Broadcast Heart Rate**. The display finds it within about 20 s and shows heart rate, HRV (RMSSD from beat-to-beat intervals, last ~2 minutes) and a 10-minute graph. Recovery, sleep and strain are calculated in WHOOP's cloud and aren't sent over Bluetooth, so they aren't shown. Any standard Bluetooth heart-rate sensor works; set the name filter on the settings page (blank = first one found).
+**Heart rate (Bluetooth):** in the WHOOP app go to Device settings and turn on **Broadcast Heart Rate**. If nothing finds it, **reboot the band from the WHOOP app** (toggling broadcast alone may not help), and re-check the toggle after WHOOP firmware updates. Your phone can stay connected at the same time. The display also connects straight to the band's fixed Bluetooth address (set in `HR_DEVICE_ADDR` / on the settings page). The display finds it within about 20 s and shows heart rate, HRV (RMSSD from beat-to-beat intervals, last ~2 minutes) and a 10-minute graph. Recovery, sleep and strain are calculated in WHOOP's cloud and aren't sent over Bluetooth, so they aren't shown. Any standard Bluetooth heart-rate sensor works; set the name filter on the settings page (blank = first one found).
 
 ## First boot: Wi-Fi
 

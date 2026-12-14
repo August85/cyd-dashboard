@@ -20,6 +20,7 @@ void load() {
   S.libreEmail = prefs.getString("lEmail", "");
   S.librePass  = prefs.getString("lPass", "");
   S.hrName     = prefs.getString("hrName", HR_DEVICE_NAME);
+  S.hrAddr     = prefs.getString("hrAddr", HR_DEVICE_ADDR);
   S.autoDim    = prefs.getBool("autoDim", AUTO_DIM);
   S.ldrBright  = prefs.getInt("ldrB", LDR_BRIGHT_RAW);
   S.ldrDark    = prefs.getInt("ldrD", LDR_DARK_RAW);
@@ -46,6 +47,7 @@ void save() {
   prefs.putString("lEmail", S.libreEmail);
   prefs.putString("lPass", S.librePass);
   prefs.putString("hrName", S.hrName);
+  prefs.putString("hrAddr", S.hrAddr);
   prefs.putBool("autoDim", S.autoDim);
   prefs.putInt("ldrB", S.ldrBright);
   prefs.putInt("ldrD", S.ldrDark);

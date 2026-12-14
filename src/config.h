@@ -40,6 +40,8 @@
 // ---- Heart rate over Bluetooth: leave "" to use the first heart-rate broadcaster found,
 //      or part of its name, e.g. "WHOOP". (Changeable at http://cyd.local)
 #define HR_DEVICE_NAME  "WHOOP"
+// Your band's fixed Bluetooth address (lets the display connect straight to it). "" = find by name.
+#define HR_DEVICE_ADDR  "e5:e5:fe:5a:29:58"
 
 // ---- Glucose range (mg/dL) for colours
 #define GLUCOSE_LOW     70
@@ -49,5 +51,5 @@
 #define TIMER_FOCUS_MIN 25
 #define TIMER_BREAK_MIN 5
 
-#define FW_VERSION      "3.1.1"
+#define FW_VERSION      "3.2.0"
 #define HOSTNAME        "cyd"           // -> http://cyd.local

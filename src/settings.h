@@ -11,6 +11,7 @@ struct Settings {
   bool   clock24;
   String libreEmail;    // LibreLinkUp follower login
   String librePass;
+  String hrAddr;        // optional: heart-rate device address, e.g. e5:e5:fe:5a:29:58
   String hrName;        // optional: only connect to a heart-rate device whose name contains this
   bool   autoDim;
   int    ldrBright, ldrDark, brightMin;
