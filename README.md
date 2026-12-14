@@ -44,7 +44,7 @@ Arduino IDE instead? Install the ESP32 board package (2.0.x), libraries *TFT_eSP
 
 ## Updates over Wi-Fi
 
-See **[UPDATING.md](UPDATING.md)** for step-by-step instructions. In short: download `firmware-ota.bin` from the newest [release](https://github.com/August85/cyd-dashboard/releases) and upload it at http://cyd.local/update. Wi-Fi, settings and timer totals are kept.
+See **[UPDATING.md](UPDATING.md)** for step-by-step instructions. In short: download [`firmware-ota.bin`](https://github.com/August85/cyd-dashboard/blob/main/firmware-ota.bin) from the repo and upload it at http://cyd.local/update. Wi-Fi, settings and timer totals are kept.
 
 ## Health setup
 

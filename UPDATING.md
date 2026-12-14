@@ -6,7 +6,7 @@ Wi-Fi login, web settings (city, time zone, LibreLinkUp login, timer lengths, br
 ## Normal update, from any browser (about 1 minute)
 
 1. Download the new **`firmware-ota.bin`**:
-   - GitHub: open https://github.com/August85/cyd-dashboard/releases, pick the newest release, download `firmware-ota.bin`, or
+   - GitHub: open https://github.com/August85/cyd-dashboard/blob/main/firmware-ota.bin and click the **Download raw file** button (top right of the file view), or
    - your Mac: it's in `~/code/cyd-dashboard/firmware-ota.bin` after Claude copies a new version there.
 2. Make sure your computer or phone is on the **same Wi-Fi** as the display.
 3. Open **http://cyd.local/update** (if that doesn't open, use the IP shown on the display's Settings tile, e.g. `http://192.168.1.42/update`).
