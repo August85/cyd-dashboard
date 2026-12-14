@@ -6,7 +6,7 @@ class HomePage : public Page {
   Page** pages; int n;
   String shown[12];
   unsigned long lastInfo = 0;
-  static const int COLS = 4, TW = 75, TH = 98, GAP = 4;
+  static const int COLS = 3, TW = 101, TH = 98, GAP = 4;
 
   void tileRect(int i, int& x, int& y) { x = GAP + (i % COLS) * (TW + GAP); y = PAGE_Y + 4 + (i / COLS) * (TH + GAP + 2); }
 

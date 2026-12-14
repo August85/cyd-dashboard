@@ -23,25 +23,6 @@
 #define WEATHER_UNITS_F true               // true = Fahrenheit
 #define WEATHER_REFRESH_MIN 15
 
-// ---- "Data" page: any JSON URL -> one line on screen.
-//  path uses dots and [index], e.g. "bitcoin.usd" or "items[0].name"
-struct JsonItem { const char* label; const char* url; const char* path; const char* suffix; };
-static const JsonItem JSON_ITEMS[] = {
-  { "Bitcoin",  "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd", "bitcoin.usd",  " $" },
-  { "Ethereum", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd", "ethereum.usd", " $" },
-  { "USD->INR", "https://open.er-api.com/v6/latest/USD", "rates.INR", "" },
-};
-#define JSON_REFRESH_MIN 5
-
-// ---- "Actions" page: up to 4 buttons that call a URL when tapped.
-//  Works with Home Assistant webhooks, IFTTT, Node-RED, ntfy.sh, etc.
-//  method: "GET" or "POST". body is sent for POST (can be "").
-struct ActionButton { const char* label; const char* method; const char* url; const char* body; };
-static const ActionButton ACTIONS[] = {
-  { "Ping phone", "POST", "https://ntfy.sh/CHANGE-ME-my-cyd-topic", "Hello from my desk display" },
-  { "Lights",     "POST", "http://homeassistant.local:8123/api/webhook/CHANGE-ME", "" },
-};
-
 // ---- Automation: auto-dim backlight with the light sensor (LDR on GPIO34)
 #define AUTO_DIM        true
 #define BRIGHT_MAX      255
@@ -68,5 +49,5 @@ static const ActionButton ACTIONS[] = {
 #define TIMER_FOCUS_MIN 25
 #define TIMER_BREAK_MIN 5
 
-#define FW_VERSION      "3.0.1"
+#define FW_VERSION      "3.1.0"
 #define HOSTNAME        "cyd"           // -> http://cyd.local

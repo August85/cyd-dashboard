@@ -14,6 +14,11 @@ static volatile bool scanning = false;
 static volatile int curBpm = 0;
 static volatile unsigned long lastBeat = 0;
 static String devName;
+static String skipAddr[8]; static int skipN = 0;      // devices that turned out to have no heart-rate service
+// What the last scans saw (for the "Nearby" hint on screen)
+static portMUX_TYPE seenMux = portMUX_INITIALIZER_UNLOCKED;
+static String seenNames[6]; static int seenRssi[6]; static int seenN = 0; static int seenTotal = 0;
+static const NimBLEUUID WHOOP_SVC("61080001-8d6d-82b8-614a-1c8cb0f8dcc6");
 static unsigned long lastScan = 0;
 static bool started = false;
 
@@ -46,11 +51,26 @@ static void onNotify(NimBLERemoteCharacteristic*, uint8_t* d, size_t len, bool) 
   if (v > 25 && v < 240) { curBpm = v; lastBeat = millis(); }
 }
 
+static bool contains(String hay, String needle) { hay.toLowerCase(); needle.toLowerCase(); return needle.length() && hay.indexOf(needle) >= 0; }
+
 class ScanCB : public NimBLEAdvertisedDeviceCallbacks {
   void onResult(NimBLEAdvertisedDevice* dev) override {
-    if (found || !dev->isAdvertisingService(HR_SERVICE)) return;
     String name = dev->getName().c_str();
-    if (S.hrName.length() && name.indexOf(S.hrName) < 0) return;
+    String addr = dev->getAddress().toString().c_str();
+    // remember named devices nearby, strongest first
+    if (name.length()) {
+      portENTER_CRITICAL(&seenMux);
+      int i = 0; for (; i < seenN; i++) if (seenNames[i] == name) break;
+      if (i == seenN) { seenTotal++; if (seenN < 6) { seenNames[seenN] = name; seenRssi[seenN] = dev->getRSSI(); seenN++; } }
+      portEXIT_CRITICAL(&seenMux);
+    }
+    if (found) return;
+    for (int i = 0; i < skipN; i++) if (skipAddr[i] == addr) return;
+    bool hr = dev->isAdvertisingService(HR_SERVICE);
+    bool whoop = contains(name, "whoop") || dev->isAdvertisingService(WHOOP_SVC);
+    bool nameOk = S.hrName.isEmpty() ? true : contains(name, S.hrName);
+    // Accept: a heart-rate broadcaster matching the name filter, or anything named like the filter / WHOOP
+    if (!((hr && nameOk) || (S.hrName.length() && contains(name, S.hrName)) || (S.hrName.isEmpty() && whoop))) return;
     found = new NimBLEAdvertisedDevice(*dev);
     NimBLEDevice::getScan()->stop();
   }
@@ -66,7 +86,9 @@ void begin() {
   started = true;
   NimBLEDevice::init("CYD");
   NimBLEScan* scan = NimBLEDevice::getScan();
-  scan->setAdvertisedDeviceCallbacks(new ScanCB(), false);
+  scan->setAdvertisedDeviceCallbacks(new ScanCB(), true);   // see scan responses too (they carry the name)
+  scan->setDuplicateFilter(false);
+  NimBLEDevice::setSecurityAuth(true, false, true);            // bond if the band asks for it
   scan->setActiveScan(true);
   scan->setInterval(100);
   scan->setWindow(50);
@@ -81,7 +103,15 @@ static bool connectTo(NimBLEAdvertisedDevice* dev) {
   if (!client->connect(dev)) return false;
   NimBLERemoteService* svc = client->getService(HR_SERVICE);
   NimBLERemoteCharacteristic* ch = svc ? svc->getCharacteristic(HR_MEASUREMENT) : nullptr;
-  if (!ch || !ch->canNotify() || !ch->subscribe(true, onNotify)) { client->disconnect(); return false; }
+  if (!ch || !ch->canNotify()) {
+    Serial.printf("BLE: %s has no heart-rate service (is Broadcast Heart Rate on?)\n", dev->getName().c_str());
+    if (skipN < 8) skipAddr[skipN++] = dev->getAddress().toString().c_str();
+    client->disconnect(); return false;
+  }
+  if (!ch->subscribe(true, onNotify)) {
+    client->secureConnection();                                // some bands need pairing first
+    if (!ch->subscribe(true, onNotify)) { client->disconnect(); return false; }
+  }
   devName = dev->getName().c_str();
   if (devName.isEmpty()) devName = "Heart-rate sensor";
   return true;
@@ -110,9 +140,12 @@ void loop() {
     found = nullptr; delete dev;
     if (ok) return;
   }
-  // (re)scan every 20 s for 5 s, in the background
-  if (!scanning && millis() - lastScan > 20000UL) {
+  // (re)scan every 15 s for 5 s, in the background
+  if (!scanning && millis() - lastScan > 15000UL) {
     lastScan = millis();
+    portENTER_CRITICAL(&seenMux); seenN = 0; seenTotal = 0; portEXIT_CRITICAL(&seenMux);
+    static unsigned long lastSkipReset = 0;
+    if (millis() - lastSkipReset > 600000UL) { lastSkipReset = millis(); skipN = 0; }   // retry skipped devices every 10 min
     scanning = true;
     if (!NimBLEDevice::getScan()->start(5, scanDone, false)) scanning = false;
   }
@@ -140,6 +173,17 @@ String status() {
   if (!started) return "Bluetooth off (restart to retry)";
   if (connected()) return devName;
   return S.hrName.length() ? "Searching for " + S.hrName + "..." : String("Searching...");
+}
+
+String nearby() {
+  String s;
+  portENTER_CRITICAL(&seenMux);
+  int n = seenN; String names[6]; int r[6];
+  for (int i = 0; i < n; i++) { names[i] = seenNames[i]; r[i] = seenRssi[i]; }
+  portEXIT_CRITICAL(&seenMux);
+  for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (r[j] > r[i]) { std::swap(r[i], r[j]); std::swap(names[i], names[j]); }
+  for (int i = 0; i < min(n, 3); i++) { if (i) s += ", "; s += names[i]; }
+  return s.length() ? s : String("no named devices");
 }
 
 int history(int* out, int max) {

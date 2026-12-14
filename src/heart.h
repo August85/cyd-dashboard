@@ -11,6 +11,7 @@ namespace heart {
   unsigned long ageMs();      // since last beat report
   int  hrv();                 // RMSSD in ms from beat-to-beat intervals (last ~2 min), 0 if not available
   String status();            // "Searching...", device name, ...
+  String nearby();            // names of Bluetooth devices seen in the last scan
   // Heart-rate history: one value every 10 s, oldest first
   int history(int* out, int max);
   int todayMin(); int todayMax();

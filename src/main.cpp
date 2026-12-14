@@ -15,8 +15,7 @@
 #include "pages/TimerPage.h"
 #include "pages/ClockPage.h"
 #include "pages/WeatherPage.h"
-#include "pages/JsonPage.h"
-#include "pages/ActionsPage.h"
+#include "pages/AiPage.h"
 #include "pages/SettingsPage.h"
 
 // ---- Pages: each one gets a tile on the home screen, in this order (max 8 fit) ----
@@ -24,10 +23,9 @@ static HealthPage   healthPage;
 static TimerPage    timerPage;
 static ClockPage    clockPage;
 static WeatherPage  weatherPage;
-static JsonPage     jsonPage;
-static ActionsPage  actionsPage;
+static AiPage       aiPage;
 static SettingsPage settingsPage;
-static Page* PAGES[] = { &healthPage, &timerPage, &clockPage, &weatherPage, &jsonPage, &actionsPage, &settingsPage };
+static Page* PAGES[] = { &healthPage, &timerPage, &clockPage, &weatherPage, &aiPage, &settingsPage };
 static const int NUM_PAGES = sizeof(PAGES) / sizeof(PAGES[0]);
 static HomePage homePage(PAGES, NUM_PAGES);
 

@@ -2,6 +2,7 @@
 #include "../Page.h"
 #include "../settings.h"
 #include <time.h>
+#include <Preferences.h>
 
 // Desk activity timer: Focus / Break countdowns and a stopwatch, big digits, beeps when done
 class TimerPage : public Page {
@@ -34,7 +35,7 @@ public:
     return fmt(displaySec()) + (state == PAUSED ? " ||" : "");
   }
 
-  void begin() override { setMode(FOCUS); }
+  void begin() override { setMode(FOCUS); load(); }
 
   bool update(bool visible) override {
     rollDay();
@@ -110,7 +111,7 @@ private:
 
   void finish() {
     elapsedMs = targetSec * 1000L; state = DONE;
-    if (mode == FOCUS) { sessions++; focusedSec += targetSec; }
+    if (mode == FOCUS) { sessions++; focusedSec += targetSec; save(); }
     if (S.sound) hw::beep(mode == FOCUS ? 6 : 3, mode == FOCUS ? 2200 : 1600, 180);
     hw::led(0, 1, 0);
     // Flash the screen so it's noticed
@@ -123,9 +124,25 @@ private:
     nav::redraw();
   }
 
+  // Today's totals are kept in flash, so restarts and Wi-Fi updates don't lose them
+  int savedDay = -1;
+  void load() {
+    Preferences p; p.begin("timer", true);
+    savedDay = p.getInt("day", -1); sessions = p.getInt("sessions", 0); focusedSec = p.getLong("focused", 0);
+    p.end();
+  }
+  void save() {
+    Preferences p; p.begin("timer", false);
+    p.putInt("day", savedDay); p.putInt("sessions", sessions); p.putLong("focused", focusedSec);
+    p.end();
+  }
   void rollDay() {
     struct tm t;
-    if (getLocalTime(&t, 0) && t.tm_yday != day) { if (day != -1) { sessions = 0; focusedSec = 0; } day = t.tm_yday; }
+    if (!getLocalTime(&t, 0) || t.tm_yday == day) return;
+    int today = t.tm_yday + (t.tm_year % 100) * 1000;    // unique per day
+    if (day == -1 && savedDay == today) { day = t.tm_yday; return; }   // same day as saved stats: keep them
+    if (day != -1 || savedDay != today) { sessions = 0; focusedSec = 0; }
+    day = t.tm_yday; savedDay = today; save();
   }
 
   static String fmt(long s) {

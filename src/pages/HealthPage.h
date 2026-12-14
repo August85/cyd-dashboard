@@ -57,7 +57,10 @@ private:
   // ---------- heart rate (right), redrawn every second ----------
   void drawHeart(bool full) {
     int b = heart::bpm();
+    static unsigned long lastSearchDraw = 0;
     if (!full && b == shownBpm && b) { pulse(); return; }
+    if (!full && !b && shownBpm == 0 && millis() - lastSearchDraw < 5000) return;
+    lastSearchDraw = millis();
     shownBpm = b;
     tft.fillRect(164, PAGE_Y, 156, PAGE_H, C_BG);
     tft.setTextDatum(TL_DATUM);
@@ -65,6 +68,10 @@ private:
     if (!b) {
       wrapped(heart::connected() ? "Connected, waiting for data..." :
               heart::status() + " Turn on Broadcast Heart Rate in the WHOOP app.", 170, PAGE_Y + 30, 145);
+      if (!heart::connected()) {
+        tft.setTextColor(C_DIM, C_BG); tft.drawString("Nearby:", 170, PAGE_Y + 140, 2);
+        wrapped(heart::nearby(), 170, PAGE_Y + 158, 145);
+      }
       return;
     }
     tft.setTextColor(C_FG, C_BG);
